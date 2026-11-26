@@ -17,7 +17,24 @@ die() { printf '✗ %s\n' "$*" >&2; exit 1; }
 # phones): that Ubuntu itself, no container. There AntiGem runs this script inside the chroot as root with
 # ANTIGEM_RUNTIME=chroot and ANTIGEM_USER=<the chroot's user>: the tools go to /opt/antigem (every user can run them),
 # the launchers to /usr/local/bin and the tool groups to the user's ~/.config/antigem/rea.
-RUNTIME="${ANTIGEM_RUNTIME:-termux}"
+# The chroot APK can use either one (it switches between them), so the script also checks where it really is: Android
+# has no /usr, so an Ubuntu apt-get there means Ubuntu itself; under proot (the container entered with proot-distro
+# login) the process is traced by proot. A runtime that does not match the place stops here, before anything installs
+# into the wrong one. Without ANTIGEM_RUNTIME the place decides.
+HOST=termux
+if [ -f /etc/os-release ] && [ -x /usr/bin/apt-get ]; then
+    HOST=chroot
+    tp=$(sed -n 's/^TracerPid:[[:space:]]*//p' /proc/self/status 2>/dev/null)
+    if [ -n "$tp" ] && [ "$tp" != 0 ] && grep -qi proot "/proc/$tp/comm" 2>/dev/null; then HOST=proot; fi
+fi
+[ "$HOST" = proot ] && die "This is inside the proot-distro container. Run the script in AntiGem's terminal (Termux), outside the container: type exit first."
+RUNTIME="${ANTIGEM_RUNTIME:-$HOST}"
+case "$RUNTIME" in
+    chroot | termux) ;;
+    *) die "Unknown ANTIGEM_RUNTIME '$RUNTIME': use chroot (AntiGem's Ubuntu chroot) or termux (proot-distro container)" ;;
+esac
+[ "$RUNTIME" = chroot ] && [ "$HOST" = termux ] && die "ANTIGEM_RUNTIME=chroot, but this is Termux (AntiGem's own environment), not the Ubuntu chroot. Run it inside the chroot, or without ANTIGEM_RUNTIME here to use the proot container."
+[ "$RUNTIME" = termux ] && [ "$HOST" = chroot ] && die "ANTIGEM_RUNTIME=termux, but this is the Ubuntu chroot. Run it here as: sudo env ANTIGEM_RUNTIME=chroot bash $0 ${*:-help}"
 C="${REA_CONTAINER:-ubuntu}"
 IMAGE="${REA_IMAGE:-ubuntu:24.04}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -143,7 +160,9 @@ set -e
 export NVM_DIR=$NVM_HOME
 prev=\$(readlink -f $T/node 2>/dev/null || true)
 if [ ! -s \"\$NVM_DIR/nvm.sh\" ]; then
-    curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/$NVM_VERSION/install.sh | bash
+    # the nvm installer creates only its default folder (~/.nvm): the chroot folder /opt/antigem/nvm must exist first
+    mkdir -p \"\$NVM_DIR\"
+    curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/$NVM_VERSION/install.sh | PROFILE=/dev/null bash
 fi
 . \"\$NVM_DIR/nvm.sh\"
 nvm install $NODE_MAJOR --no-progress
