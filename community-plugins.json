@@ -1,0 +1,6 @@
+{
+  "name": "AntiGem community plugins",
+  "format": 1,
+  "about": "Plugins that stay in their authors' repositories, pinned to the reviewed commit. Made by tools/community.py: don't edit by hand.",
+  "plugins": []
+}
