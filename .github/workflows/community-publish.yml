@@ -1,0 +1,49 @@
+name: Publish community plugins
+
+# After a merge: rebuilds community-plugins.json (what AntiGem reads) with the commit and the SHA-256 of every file of
+# each community plugin, and commits it.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'community/**'
+      - 'tools/community.py'
+      - '.github/workflows/community-publish.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: community-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # a listing that fails is left out (or keeps its last published version); the others are still published
+      - name: Build community-plugins.json
+        id: community
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/community.py --publish
+
+      - name: Commit the list
+        run: |
+          git add community-plugins.json
+          if git diff --cached --quiet; then
+            echo "Nothing changed"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update the community plugin list"
+          git push
+
+      - name: A listing failed (see "Build community-plugins.json")
+        if: steps.community.outcome == 'failure'
+        run: exit 1

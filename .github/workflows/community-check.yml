@@ -1,0 +1,40 @@
+name: Check community plugins
+
+# Runs on pull requests that add, change or remove community/<id>.json. It checks who may change each listing, reads
+# the plugin from its author's repository at the listed commit and writes a summary for the review (files, code to
+# read, a link to what changed since the listed version). It never runs the plugin's code and has no secrets.
+on:
+  pull_request:
+    paths:
+      - 'community/**'
+      - 'community-plugins.json'
+      - 'tools/community.py'
+      - '.github/workflows/community-*.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # A pull request can't change the rules it is checked by: the checker comes from the base branch.
+      - name: Get the checker from the base branch
+        run: |
+          mkdir -p "$RUNNER_TEMP/base"
+          base="${{ github.event.pull_request.base.sha }}"
+          if [ -n "$base" ] && git cat-file -e "$base:tools/community.py" 2>/dev/null; then
+            git show "$base:tools/community.py" > "$RUNNER_TEMP/base/community.py"
+          else
+            cp tools/community.py "$RUNNER_TEMP/base/community.py"
+          fi
+
+      - name: Check the listings
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 "$RUNNER_TEMP/base/community.py" --check --root "$GITHUB_WORKSPACE"

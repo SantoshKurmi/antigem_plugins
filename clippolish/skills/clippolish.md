@@ -107,4 +107,7 @@ overview.
    watch it in the chat. Tell them that everything can be undone in the editor (`undo` also works).
 3. Export only when asked: `export` (`kind` mp4 / gif / guide_pdf / guide_md / html_demo / srt / vtt /
    chapters / frame_png). Poll `get_export_status` every few seconds, then `get_export_result` for where it was
-   saved.
+   saved. For mp4, `export_options` lists the resolutions (with their real size: names only fix the short side, so
+   4K of a 21:9 or tall phone video is bigger than 3840x2160) and the frame rates this phone's video encoder makes
+   (`supported_fps`). Ones it refuses in normal mode (`experimental_fps`, e.g. 4K 60 on a 4K 30 phone) need
+   `experimental=true`, export slower and may be refused: only use them when the user asks, and say so.

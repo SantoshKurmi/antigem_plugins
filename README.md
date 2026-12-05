@@ -11,6 +11,13 @@ there if you removed it). Install a plugin from the list; updates show up there 
 | [`browser_skill`](browser_skill/) | Skills-only plugin for **AntiGem's built-in browser**: teaches agents to use the Browser Automation MCP (`browser_*` tools) well: lock the tab while working, find elements by ref, click / type / fill forms, search sites, read pages, handle dialogs, popups, new tabs and errors. |
 | [`clippolish`](clippolish/) | Skills-only plugin for **ClipPolish** (screen recorder + video editor app): teaches agents to connect to its MCP server and use it well: polish screen recordings (zooms, captions, privacy blur, styles, export), make studio videos from scenes, pictures, text and animation timed to a transcript, and write or install ClipPolish plugins. |
 
+## Community plugins
+
+Plugins made by other people stay in **their own repositories**. This repository only lists them: one small file per
+plugin in [`community/`](community/), pinned to the commit a maintainer reviewed. AntiGem shows them in the same list,
+marked as community plugins, and installs them straight from their author's repository after checking the SHA-256 of
+every file. To list yours, see [community/README.md](community/README.md).
+
 ## REA
 
 ```
